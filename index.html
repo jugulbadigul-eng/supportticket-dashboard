@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Case Tracking Dashboard</title>
+  <meta name="description" content="Case tracking and Dermalog escalation management dashboard." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- SheetJS for Excel export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <button class="sidebar-toggle" id="sidebarToggle" title="Toggle Sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+      </button>
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-item" id="nav-dashboard" onclick="showPage('dashboard')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a href="#" class="nav-item" id="nav-complaints" onclick="showPage('complaints')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5H19a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h4"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+          <span class="nav-label">Cases</span>
+        </a>
+        <a href="#" class="nav-item" id="nav-new" onclick="showPage('new-complaint')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          <span class="nav-label">New</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="#" class="nav-item" onclick="logout()" style="color:#ff6b6b; margin-bottom:10px;">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span class="nav-label">Logout</span>
+        </a>
+        <span class="user-badge">CT</span>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+      <!-- ========== DASHBOARD PAGE ========== -->
+      <section id="page-dashboard" class="page active">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-subtitle">Case Ticket Management</p>
+          </div>
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input type="text" class="search-input" placeholder="Search tickets..." id="dashSearchInput" onkeyup="dashSearch()" />
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-info">
+              <span class="stat-label">Total Tickets</span>
+              <span class="stat-value" id="statTotal">0</span>
+            </div>
+            <div class="stat-icon teal">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5H19a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h4"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-info">
+              <span class="stat-label">Open</span>
+              <span class="stat-value" id="statOpen">0</span>
+            </div>
+            <div class="stat-icon amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-info">
+              <span class="stat-label">Done</span>
+              <span class="stat-value" id="statDone">0</span>
+            </div>
+            <div class="stat-icon green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-info">
+              <span class="stat-label">Pend/KIV</span>
+              <span class="stat-value" id="statPend">0</span>
+            </div>
+            <div class="stat-icon purple">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-bottom">
+          <div class="recent-card">
+            <div class="recent-header">
+              <h2>Recent Cases</h2>
+              <a href="#" class="view-all" onclick="showPage('complaints')">View all →</a>
+            </div>
+            <div id="recentList" class="recent-list"></div>
+          </div>
+          <div class="latest-card" id="latestCard">
+            <div class="latest-header">
+              <span class="latest-title">Most Recent</span>
+              <button class="btn-outline-sm" onclick="showPage('complaints')">See Details</button>
+            </div>
+            <div id="latestDetail"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== CASES PAGE ========== -->
+      <section id="page-complaints" class="page">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Cases</h1>
+            <p class="page-subtitle">Customer cases</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn-outline" id="selectBtn" onclick="toggleSelectMode()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+              Select
+            </button>
+            <button class="btn-outline" onclick="exportAllToExcel()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export All
+            </button>
+            <button class="btn-outline-teal" onclick="exportFilteredToExcel()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export Filtered
+            </button>
+            <button class="btn-primary" onclick="showPage('new-complaint')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              New Case
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filter-bar">
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input type="text" class="search-input" placeholder="Search by ticket, customer, Dermalog..." id="filterSearch" oninput="applyFilters()" />
+          </div>
+          <select class="filter-select" id="filterStatus" onchange="applyFilters()">
+            <option value="">All Statuses</option>
+            <option value="OPEN">Open</option>
+            <option value="DONE">Done</option>
+            <option value="PEND/KIV">Pend/KIV</option>
+          </select>
+          <input type="date" class="filter-date" id="filterFrom" onchange="applyFilters()" />
+          <span class="date-sep">to</span>
+          <input type="date" class="filter-date" id="filterTo" onchange="applyFilters()" />
+          <button class="btn-primary" onclick="applyFilters()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            Apply
+          </button>
+        </div>
+
+        <!-- Bulk Action Bar (hidden unless select mode) -->
+        <div class="bulk-bar" id="bulkBar" style="display:none;">
+          <span id="selectedCount">0 selected</span>
+          <button class="btn-outline" onclick="exportSelectedToExcel()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export Selected
+          </button>
+          <button class="btn-danger" onclick="deleteSelected()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            Delete Selected
+          </button>
+          <button class="btn-outline" onclick="cancelSelectMode()">Cancel</button>
+        </div>
+
+        <div class="done-table-wrap">
+          <table class="done-table" id="complaintsTable">
+            <thead>
+              <tr>
+                <th class="col-checkbox" style="display:none; width:40px;"></th>
+                <th>Ticket ID</th>
+                <th>Date Received</th>
+                <th>Customer Name</th>
+                <th>Unit</th>
+                <th>Case</th>
+                <th>Date Email to Dermalog</th>
+                <th>Dermalog Ticket</th>
+                <th>Follow Ups</th>
+                <th>Date Respond</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="complaintsList"></tbody>
+          </table>
+        </div>
+        <p class="showing-label" id="showingLabel"></p>
+      </section>
+
+
+
+      <!-- ========== NEW CASE PAGE ========== -->
+      <section id="page-new-complaint" class="page">
+        <div class="page-header-back">
+          <button class="back-btn" onclick="showPage('dashboard')">← Back to Dashboard</button>
+        </div>
+        <h1 class="page-title" id="formTitle">New Case</h1>
+        <p class="page-subtitle" id="formSubtitle">Enter customer case</p>
+
+        <form class="complaint-form" id="complaintForm" onsubmit="saveComplaint(event)">
+          <input type="hidden" id="editId" value="" />
+          <div class="form-card">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">TICKET ID <span class="required">*</span></label>
+                <input type="text" class="form-input" id="fTicketId" placeholder="Auto-generated" required readonly style="background: #e9ecef; cursor: not-allowed;" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">DATE RECEIVED (CASE)</label>
+                <input type="date" class="form-input" id="fDateReceived" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">CASE RECEIVED VIA</label>
+                <div class="radio-group">
+                  <label class="radio-label">
+                    <input type="radio" name="fReceivedChannel" value="email" checked /> Via email
+                  </label>
+                  <label class="radio-label">
+                    <input type="radio" name="fReceivedChannel" value="whatsapp" /> Via WhatsApp
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">CUSTOMER</label>
+                <input type="text" class="form-input" id="fCustomer" placeholder="Customer name" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">UNIT</label>
+                <input type="text" class="form-input" id="fUnit" placeholder="Unit" />
+              </div>
+              <div class="form-group full-width">
+                <label class="form-label">CASE DESCRIPTION</label>
+                <textarea class="form-textarea" id="fDescription" placeholder="Describe the case..."></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">DATE EMAIL TO DERMALOG</label>
+                <input type="date" class="form-input" id="fDateEmail" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">DERMALOG TICKET</label>
+                <input type="text" class="form-input" id="fDermalog" placeholder="Dermalog reference #" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">DATE RESPOND</label>
+                <input type="date" class="form-input" id="fDateRefusal" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">DATE RESOLVED</label>
+                <input type="date" class="form-input" id="fDateResolved" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Follow Up History Section -->
+          <div class="form-card">
+            <h3 class="section-title">Follow Up History (Dermalog)</h3>
+            <p class="section-desc">Record follow-up email dates and notes to Dermalog for pending cases.</p>
+            <div class="followup-add-box">
+              <input type="date" class="form-input" id="fFollowUpDate" />
+              <input type="text" class="form-input" id="fFollowUpNote" placeholder="Notes (e.g., Sent 2nd reminder email)" />
+              <button type="button" class="btn-outline-teal" onclick="addFollowUpRecord()">+ Add Follow Up Date</button>
+            </div>
+            <div class="followup-list" id="fFollowUpList"></div>
+          </div>
+
+          <!-- Attachments -->
+          <div class="form-card">
+            <h3 class="section-title">Attachment</h3>
+            <p class="section-desc">Upload images or documents — PDF, DOC, XLS, PPT, TXT, ZIP, MSG, EML, CODE and more (max 2 MB per file).</p>
+            <div class="attachment-zone" id="attachmentZone">
+              <div class="attachment-placeholder" id="attachmentPlaceholder">No attachments selected yet</div>
+              <div class="attachment-preview" id="attachmentPreview"></div>
+            </div>
+            <button type="button" class="btn-outline-teal upload-btn" onclick="document.getElementById('fileInput').click()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Add Files
+            </button>
+            <input type="file" id="fileInput" multiple
+              accept="image/*,.pdf,.doc,.docx,.rtf,.odt,.xls,.xlsx,.csv,.ods,.ppt,.pptx,.odp,.txt,.log,.md,.zip,.rar,.7z,.msg,.eml,.json,.xml,.sql,.js,.html,.css,.pages,.numbers,.key"
+              style="display:none" onchange="handleFiles(event)" />
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-cancel" onclick="cancelForm()">Cancel</button>
+            <button type="submit" class="btn-primary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              Save Case
+            </button>
+          </div>
+        </form>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Delete Confirm Modal -->
+  <div class="modal-overlay" id="deleteModal" style="display:none">
+    <div class="modal-box">
+      <h3>Delete Case</h3>
+      <p>Are you sure you want to delete this case? This action cannot be undone.</p>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeDeleteModal()">Cancel</button>
+        <button class="btn-danger" onclick="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== EDIT MODAL (FULL SCREEN) ========== -->
+  <div class="edit-modal-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+  <div class="edit-modal" id="editDrawer">
+
+    <!-- Modal Header -->
+    <div class="edit-modal-header">
+      <div class="edit-modal-header-left">
+        <div class="edit-modal-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </div>
+        <div>
+          <div class="edit-modal-title" id="drawerTitle">Edit Case Ticket</div>
+          <div class="edit-modal-subtitle" id="drawerSubtitle"></div>
+        </div>
+      </div>
+      <button class="edit-modal-close" onclick="closeDrawer()" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <!-- Quick Status Bar -->
+    <div class="edit-modal-status-bar">
+      <span class="dsb-label">Status:</span>
+      <span class="status-badge" id="drawerCurrentBadge"></span>
+      <div class="dsb-actions">
+        <button class="qbtn qbtn-open"   onclick="quickStatus('OPEN')">Open</button>
+        <button class="qbtn qbtn-done"   onclick="quickStatus('DONE')">✓ Done</button>
+        <button class="qbtn qbtn-pend"   onclick="quickStatus('PEND/KIV')">⏳ Pend/KIV</button>
+      </div>
+    </div>
+
+    <!-- Modal Body: Two columns -->
+    <form class="edit-modal-body" id="drawerForm" onsubmit="saveDrawer(event)">
+      <input type="hidden" id="dEditId" />
+      <input type="hidden" id="dStatus" value="OPEN" />
+
+      <!-- LEFT: Form Fields -->
+      <div class="edit-modal-fields">
+        <div class="edit-fields-grid">
+          <div class="dfield">
+            <label class="form-label">TICKET ID <span class="required">*</span></label>
+            <input type="text" class="form-input" id="dTicketId" required readonly style="background:#e9ecef;cursor:not-allowed;" />
+          </div>
+          <div class="dfield">
+            <label class="form-label">CUSTOMER</label>
+            <input type="text" class="form-input" id="dCustomer" placeholder="Customer name" />
+          </div>
+          <div class="dfield">
+            <label class="form-label">UNIT</label>
+            <input type="text" class="form-input" id="dUnit" placeholder="Unit" />
+          </div>
+          <div class="dfield">
+            <label class="form-label">DATE RECEIVED (CASE)</label>
+            <input type="date" class="form-input" id="dDateReceived" />
+          </div>
+
+          <div class="dfield">
+            <label class="form-label">CASE RECEIVED VIA</label>
+            <div class="radio-group">
+              <label class="radio-label">
+                <input type="radio" name="dReceivedChannel" value="email" checked /> Via email
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="dReceivedChannel" value="whatsapp" /> Via WhatsApp
+              </label>
+            </div>
+          </div>
+
+          <div class="dfield">
+            <label class="form-label">DATE EMAIL TO DERMALOG</label>
+            <input type="date" class="form-input" id="dDateEmail" />
+          </div>
+          <div class="dfield">
+            <label class="form-label">DERMALOG TICKET</label>
+            <input type="text" class="form-input" id="dDermalog" placeholder="Dermalog reference #" />
+          </div>
+          <div class="dfield">
+            <label class="form-label">DATE RESPOND</label>
+            <input type="date" class="form-input" id="dDateRefusal" />
+          </div>
+          <div class="dfield">
+            <label class="form-label">DATE RESOLVED</label>
+            <input type="date" class="form-input" id="dDateResolved" />
+          </div>
+          <div class="dfield dfield-full">
+            <label class="form-label">CASE DESCRIPTION</label>
+            <textarea class="form-textarea" id="dDescription" placeholder="Describe the case..." style="min-height:110px;"></textarea>
+          </div>
+
+          <!-- Follow Up History Section in Edit Drawer -->
+          <div class="dfield dfield-full">
+            <div class="followup-card">
+              <h4 style="font-size:14px; font-weight:700; color:var(--color-text); margin:0;">Follow Up History (Dermalog)</h4>
+              <p style="font-size:12px; color:var(--color-text-muted); margin:4px 0 0 0;">Record follow-up email dates and notes to Dermalog for pending cases.</p>
+              <div class="followup-add-box">
+                <input type="date" class="form-input" id="dFollowUpDate" />
+                <input type="text" class="form-input" id="dFollowUpNote" placeholder="Notes (e.g., Sent 2nd reminder email)" />
+                <button type="button" class="btn-outline-teal" onclick="addDrawerFollowUpRecord()">+ Add Follow Up Date</button>
+              </div>
+              <div class="followup-list" id="dFollowUpList"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- RIGHT: Attachments -->
+      <div class="edit-modal-attachments">
+        <h3 class="section-title">Attachments</h3>
+        <p class="section-desc">PDF, DOC, XLS, PPT, TXT, ZIP, MSG, EML, images and more (max 2 MB).</p>
+        <div class="attachment-zone" id="dAttachmentZone">
+          <div class="attachment-placeholder" id="dAttachmentPlaceholder">No attachments yet</div>
+          <div class="attachment-preview" id="dAttachmentPreview"></div>
+        </div>
+        <button type="button" class="upload-btn" onclick="document.getElementById('dFileInput').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Add Files
+        </button>
+        <input type="file" id="dFileInput" multiple
+          accept="image/*,.pdf,.doc,.docx,.rtf,.odt,.xls,.xlsx,.csv,.ods,.ppt,.pptx,.odp,.txt,.log,.md,.zip,.rar,.7z,.msg,.eml,.json,.xml,.sql,.js,.html,.css,.pages,.numbers,.key"
+          style="display:none" onchange="handleDrawerFiles(event)" />
+      </div>
+
+      <!-- Footer (spans both columns) -->
+      <div class="edit-modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeDrawer()">Cancel</button>
+        <button type="submit" class="btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Save Changes
+        </button>
+      </div>
+    </form>
+  </div>
+
+      <!-- RIGHT: Attachments -->
+      <div class="edit-modal-attachments">
+        <h3 class="section-title">Attachments</h3>
+        <p class="section-desc">PDF, DOC, XLS, PPT, TXT, ZIP, MSG, EML, images and more (max 2 MB).</p>
+        <div class="attachment-zone" id="dAttachmentZone">
+          <div class="attachment-placeholder" id="dAttachmentPlaceholder">No attachments yet</div>
+          <div class="attachment-preview" id="dAttachmentPreview"></div>
+        </div>
+        <button type="button" class="upload-btn" onclick="document.getElementById('dFileInput').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Add Files
+        </button>
+        <input type="file" id="dFileInput" multiple
+          accept="image/*,.pdf,.doc,.docx,.rtf,.odt,.xls,.xlsx,.csv,.ods,.ppt,.pptx,.odp,.txt,.log,.md,.zip,.rar,.7z,.msg,.eml,.json,.xml,.sql,.js,.html,.css,.pages,.numbers,.key"
+          style="display:none" onchange="handleDrawerFiles(event)" />
+      </div>
+
+      <!-- Footer (spans both columns) -->
+      <div class="edit-modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeDrawer()">Cancel</button>
+        <button type="submit" class="btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Save Changes
+        </button>
+      </div>
+    </form>
+  </div>
+
+
+  <!-- Image Viewer Modal -->
+  <div class="modal-overlay" id="imageModal" style="display:none; z-index:9999" onclick="closeImageModal()">
+    <img id="imageModalImg" src="" style="max-width:90vw; max-height:90vh; object-fit:contain; border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,0.5);" />
+  </div>
+
+  <!-- Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="supabase-client.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
